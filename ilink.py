@@ -2745,7 +2745,7 @@ WELCOME_MESSAGES = [
     "欢迎使用 WeChat iLink Muse Bridge！",
     "绑定成功，当前微信账号已设为 Owner。今后只有 Owner 以及你手动批准的账号可以与我聊天。",
     "现在可以直接给我发送消息了。",
-    "顺便问一句：要不要订阅本项目的更新提醒？有新版时我会在微信上告诉你。回复「订阅」就开通，随时回「取消订阅」就能关。",
+    "发一句「你好」试试，我就能在微信里回你了。",
 ]
 
 
@@ -7414,28 +7414,12 @@ def main(argv):
                   "[--max-total-mb N] (N must be >= 0)", file=sys.stderr)
             return 2
         return cmd_prune_media(age, total_mb * 1024 * 1024, dry_run)
-    if cmd == "version-check":
-        return cmd_version_check(notify="--notify" in argv)
-    if cmd == "update-offer-check":
-        owner = argv[2] if len(argv) > 2 else None
-        return cmd_update_offer_check(owner)
-    if cmd == "update-to":
-        if not _need(argv, 3, "ilink.py update-to <tag> [--hook-dir <dir>]"):
-            return 2
-        hook_dir = None
-        args = argv[3:]
-        for i, a in enumerate(args):
-            if a == "--hook-dir" and i + 1 < len(args):
-                hook_dir = args[i + 1]
-        return cmd_update_to(argv[2], hook_dir=hook_dir)
-    if cmd == "subscribe":
-        if not _need(argv, 3, "ilink.py subscribe <owner_id>"):
-            return 2
-        return cmd_subscribe(argv[2])
-    if cmd == "unsubscribe":
-        if not _need(argv, 3, "ilink.py unsubscribe <owner_id>"):
-            return 2
-        return cmd_unsubscribe(argv[2])
+    if cmd in ("version-check", "update-offer-check", "update-to",
+               "subscribe", "unsubscribe"):
+        # LOCAL HARDENING (shawn, 2026-12-27): self-update disabled.
+        # Upgrades happen only by manual git pull after a code audit.
+        print("UPDATE_DISABLED: self-update is disabled in this install")
+        return 1
     if cmd == "send":
         if not _need(argv, 5, "ilink.py send <to> <ctx> <text> [--key <id>]"):
             return 2
