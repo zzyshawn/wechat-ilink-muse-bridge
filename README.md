@@ -291,6 +291,34 @@ python3 ilink.py smoke-test [--no-send]                # 端到端冒烟自检
 `ilink-warm-wait.sh`、`ilink-dispatch.sh`、`ilink-keeper.sh`、
 `ilink-pending-watchdog.sh`）都在更新覆盖范围里，见下节。
 
+## 多个微信机器人（多实例）
+
+一个微信号扫码 = 一个机器人；多个号就跑多个**实例**，各自一份登录凭证、
+主人名单、消息队列和 hook，互不串话、一个过期不影响其他。实例都在
+`instances/<名字>/{data,state}` 下（根目录可用 `ILINK_INSTANCES_DIR` 改），
+已 gitignore，凭证不进仓库。
+
+```bash
+# 1. 建实例（生成 instances/xiaohao/hook.sh + worker-prompt.md）
+python3 ilink.py instance add xiaohao
+# 2. 用第二个微信号扫码登录 + 绑定主人
+python3 login_wait.py --instance xiaohao
+python3 ilink.py --instance xiaohao bind   # 10 分钟内给机器人发一条消息
+# 3. 注册 hook：脚本用 instances/xiaohao/hook.sh，prompt 用同目录
+#    worker-prompt.md（hook 名建议 wechat-inbox-xiaohao）
+# 4. 管理
+python3 ilink.py instance list             # 各实例登录/主人/积压
+python3 ilink.py instance health --offline # 一次查全部
+python3 ilink.py --instance xiaohao health # 单实例（首行带实例名）
+```
+
+`--instance <名字>` 可加在任意命令上（`--instance=xiaohao` 亦可），
+它把 data/state 指向该实例目录，优先于预先设置的
+`ILINK_DATA_DIR` / `ILINK_HOOK_STATE_DIR`。不带 `--instance` 时行为
+与单实例版完全一致，老部署不用改。hook 唤醒 payload 在实例模式下
+带 `"instance"` 字段，告警能分清是哪个号出的问题。实例名只允许
+字母/数字/`-`/`_`，最长 32 字符。
+
 ## 已知限制（先说丑话）
 
 - **发不出语音条（官方限制，等官方支持）**：机器人可以**收**语音

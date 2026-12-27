@@ -86,18 +86,21 @@ class SubscribeTest(unittest.TestCase):
         self.assertEqual(data["owner_id"], "o1")
         self.assertAlmostEqual(data["asked_at"], int(time.time()), delta=5)
 
-    def test_welcome_includes_subscribe_question(self):
+    def test_welcome_has_no_subscribe_question(self):
+        # Local hardening: update reminders are disabled, so the
+        # welcome flow must not pitch a subscription.
         self.assertEqual(len(ilink.WELCOME_MESSAGES), 4)
-        self.assertIn("订阅", ilink.WELCOME_MESSAGES[3])
-        self.assertIn("取消订阅", ilink.WELCOME_MESSAGES[3])
+        self.assertNotIn("订阅", ilink.WELCOME_MESSAGES[3])
 
-    def test_cli_dispatch(self):
-        code, out = run_cmd(ilink.main, ["ilink.py", "subscribe", "o9"])
-        self.assertEqual(code, 0)
-        self.assertIn("SUBSCRIBED:o9", out)
-        code, out = run_cmd(ilink.main, ["ilink.py", "unsubscribe", "o9"])
-        self.assertEqual(code, 0)
-        self.assertIn("UNSUBSCRIBED:o9", out)
+    def test_cli_dispatch_disabled(self):
+        # Local hardening: subscribe/unsubscribe entry points are
+        # disabled at the CLI layer (self-update off); the underlying
+        # cmd_* functions above stay intact for upstream compatibility.
+        for cmd in ("subscribe", "unsubscribe", "version-check",
+                    "update-offer-check", "update-to"):
+            code, out = run_cmd(ilink.main, ["ilink.py", cmd, "o9"])
+            self.assertEqual(code, 1, cmd)
+            self.assertIn("UPDATE_DISABLED", out)
 
 
 if __name__ == "__main__":

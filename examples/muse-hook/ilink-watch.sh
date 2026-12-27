@@ -58,6 +58,26 @@ if [ -n "$_runtime_mode" ] && [ $((8#$_runtime_mode & 8#022)) -ne 0 ]; then
 fi
 source "$HATCH_HOOK_RUNTIME"
 
+# Multi-instance: when ILINK_INSTANCE is set, tag every wake payload
+# with {"instance": NAME} and prefix log lines, so alerts and batches
+# from several bots sharing one main chat stay attributable. Unset =
+# unchanged single-instance behavior.
+if [ -n "${ILINK_INSTANCE:-}" ]; then
+  if declare -F wake >/dev/null 2>&1; then
+    eval "$(declare -f wake | sed '1s/^wake/_ilink_runtime_wake/')"
+    wake() {
+      local _reason=$1 _payload=${2:-{\}} _tagged
+      _tagged=$(printf '%s' "$_payload" | jq -c --arg i "$ILINK_INSTANCE" \
+        '. + {instance: $i}' 2>/dev/null) || _tagged=$_payload
+      _ilink_runtime_wake "$_reason" "$_tagged"
+    }
+  fi
+  if declare -F log >/dev/null 2>&1; then
+    eval "$(declare -f log | sed '1s/^log/_ilink_runtime_log/')"
+    log() { _ilink_runtime_log "[$ILINK_INSTANCE] $*"; }
+  fi
+fi
+
 # Paths are parameterized for this public example. In production these point
 # at the bridge's data dir and the hook state dir.
 BRIDGE=${ILINK_DATA_DIR:-$HOME/wechat-ilink-data}

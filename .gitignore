@@ -10,3 +10,6 @@ rescan_notified
 __pycache__/
 *.pyc
 .venv/
+
+# 多实例数据（每实例一份登录凭证/队列）同样不要提交
+instances/
