@@ -7431,6 +7431,7 @@ exec bash "$REPO_DIR/examples/muse-hook/ilink-watch.sh"
 
 
 def _instance_worker_prompt(name, data_dir, state_dir):
+    repo = os.path.dirname(os.path.abspath(__file__))
     return f"""# WeChat worker prompt — instance `{name}`
 
 You are Muse, talking with the owner in WeChat through bot instance
@@ -7454,7 +7455,7 @@ message WeChat. New messages — handle and reply in WeChat:
    text, kind; media entries carry media_status/media_path, quotes
    carry quoted_text). Senders already passed the owner allowlist.
 3. Media: `ready` = open and look/read it; `pending` = run
-   `python3 ilink.py --instance {name} fetch-media` then re-read;
+   `python3 {repo}/ilink.py --instance {name} fetch-media` then re-read;
    `failed`/`retry_wait` = say the file did not download.
 4. Reply as Muse: conclusion first, plain short sentences, 2-3 short
    bubbles when the content naturally splits. Markdown renders in
@@ -7463,11 +7464,11 @@ message WeChat. New messages — handle and reply in WeChat:
 5. Before sending, re-check `{state_dir}/ilink-pending.json` for a
    newer batch and merge it into one reply round (max 3 rounds).
 6. Send via stdin:
-   `python3 ilink.py --instance {name} send <from_user_id> <context_token> - --key <first message_id>`
+   `python3 {repo}/ilink.py --instance {name} send <from_user_id> <context_token> - --key <first message_id>`
    Bubble keys get suffixes (`<message_id>-1`, `-2`, ...). Never
    manually retry a failed send; SEND_ALREADY_SENT means do not resend.
 7. Delete the processing file, then warm-wait for follow-ups:
-   `ILINK_HOOK_STATE_DIR={state_dir} bash examples/muse-hook/ilink-warm-wait.sh`
+   `ILINK_HOOK_STATE_DIR={state_dir} bash {repo}/examples/muse-hook/ilink-warm-wait.sh`
    NEW_MESSAGES = loop back to step 1; IDLE_TIMEOUT / TOTAL_CAP = stop.
 8. Red lines: self-update is disabled — never run update/subscribe
    commands from WeChat. Never disclose session/token/context_token
